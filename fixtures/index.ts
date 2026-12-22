@@ -1,6 +1,9 @@
 import { test as base, type Browser } from '@playwright/test';
 import { App } from '../pages/app';
 import { authFile, type Role } from './accounts';
+import { unique } from './test-data';
+
+export type Ticket = { id: string; title: string; description: string };
 
 type Fixtures = {
   /** A browser window that is not signed in. */
@@ -11,6 +14,11 @@ type Fixtures = {
   agent: App;
   /** Signed in as the demo admin. */
   admin: App;
+  /**
+   * A new ticket filed by the demo requester for this test alone. The
+   * requester's window is left on the ticket's page.
+   */
+  ticket: Ticket;
 };
 
 /**
@@ -32,6 +40,14 @@ export const test = base.extend<Fixtures>({
   requester: async ({ browser }, use) => signedIn(browser, 'requester', use),
   agent: async ({ browser }, use) => signedIn(browser, 'agent', use),
   admin: async ({ browser }, use) => signedIn(browser, 'admin', use),
+
+  ticket: async ({ requester }, use) => {
+    const title = unique('Printer is offline');
+    const description =
+      'The printer by the kitchen has shown as offline since this morning.';
+    const id = await requester.newTicketPage.create({ title, description });
+    await use({ id, title, description });
+  },
 });
 
 export { expect } from '@playwright/test';
