@@ -17,7 +17,16 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   // A test that only passes on a second try still has a problem.
   retries: 0,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  // In GitHub Actions, failures are also marked on the run's page and a table
+  // of results goes to the run summary.
+  reporter: process.env.CI
+    ? [
+        ['list'],
+        ['github'],
+        ['html', { open: 'never' }],
+        ['./reporters/summary.ts'],
+      ]
+    : [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL,
     trace: 'retain-on-failure',
