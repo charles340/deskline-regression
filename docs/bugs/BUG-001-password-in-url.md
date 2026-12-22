@@ -6,8 +6,8 @@
 | App version | Deskline commit `9038190`                             |
 | Browser     | Chromium 159.0.8154.6 (Playwright 1.65.1), Windows 11 |
 | Severity    | High, because a password is exposed                   |
-| Status      | Open                                                  |
-| Test        | None yet                                              |
+| Status      | Fixed in Deskline commit `7d06682`                    |
+| Test        | AUTH-05 and AUTH-06 in `tests/auth.spec.ts`           |
 
 ## Summary
 
@@ -49,6 +49,17 @@ With scripts loading at normal speed the form works: a wrong password shows "Inv
 
 `AuthForm` in `src/components/auth-form.tsx` renders `<form onSubmit={onSubmit}>` with no `method` attribute. In the browser the form element reports method `get` and no action, so a submit that React does not intercept is a GET to the current address.
 
-## Possible fix
+## Fix
 
-Not tested. Giving the form `method="post"` would keep the fields out of the URL when it is submitted early. The page would then need to handle that POST, or the button could stay disabled until the handler is attached.
+Deskline commit `7d06682` changes `AuthForm` in two ways:
+
+- The submit button is disabled until React has hydrated the form. A disabled button also stops the Enter key from submitting, so the browser sends nothing before the handler exists.
+- The form has `method="post"`, so its fields could not reach the URL even if the browser did submit it.
+
+With JavaScript off, the form now shows "This form needs JavaScript. Turn it on and reload the page."
+
+## Regression tests
+
+AUTH-05 (sign-in) and AUTH-06 (sign-up) hold back the page's scripts, fill in the form, then press Enter and click the button. They check that the URL has not changed, let the scripts load, and check that the form then works.
+
+Both tests failed against commit `9038190` with the password in the URL they received, and both pass against `7d06682`.
