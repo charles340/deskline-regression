@@ -7,7 +7,7 @@
 | Browser     | Chromium 159.0.8154.6 (Playwright 1.65.1), Windows 11             |
 | Severity    | Medium. Nothing is saved wrongly, but the text has to be retyped  |
 | Status      | Fixed in Deskline commits `ec2ddd5` and `ac9a8bd`                 |
-| Test        | REQ-02 and REQ-04 in `tests/requester-tickets.spec.ts`            |
+| Test        | REQ-02, REQ-04 and KB-02                                          |
 
 ## Summary
 
@@ -55,4 +55,6 @@ Deskline commits `ec2ddd5` (ticket and reply forms) and `ac9a8bd` (article form)
 
 REQ-02 submits a ticket with a short title and checks all four fields afterwards. REQ-04 sends a reply that is too long, checks that it is still in the box, then sends a shorter one and checks that the box empties.
 
-Both tests failed against commit `1435763`, where the fields came back as empty strings, and both pass against `ac9a8bd`. I checked the article form by hand against the same two commits.
+Both tests failed against commit `1435763`, where the fields came back as empty strings, and both pass against `ac9a8bd`.
+
+KB-02 submits an article with a title that is too short and checks the title, the address, the text and the **Published** box. It was written after the fix and passes against `ac9a8bd`. On `1435763` I saw the article form fail by hand, with a script that followed the same steps.
