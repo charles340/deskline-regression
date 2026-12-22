@@ -12,6 +12,9 @@ export const ACCOUNTS = {
   admin: { name: 'Admin', email: 'admin@example.com' },
 } as const;
 
+/** A second demo agent, for tests that hand a ticket to a colleague. */
+export const SECOND_AGENT = { name: 'Marko Kovač', email: 'marko@example.com' };
+
 export type Role = keyof typeof ACCOUNTS;
 
 /** Where tests/auth.setup.ts saves a role's cookies. The folder is git-ignored. */

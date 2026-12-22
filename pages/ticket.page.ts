@@ -55,6 +55,23 @@ export class TicketPage {
     return this.header.getByText(label, { exact: true });
   }
 
+  /** Time left before the ticket is due, for example "3h 59m left". */
+  get sla(): Locator {
+    return this.header.getByText(/ left$| overdue$|^SLA (met|missed)$/);
+  }
+
+  /**
+   * A value from the details list in the side column, for example
+   * detail('Assignee'). HTML does not link a term in a list like this to its
+   * value, so the value is found as the element that follows the term.
+   */
+  detail(term: string): Locator {
+    return this.page
+      .getByRole('term')
+      .filter({ hasText: new RegExp(`^${term}$`) })
+      .locator('xpath=following-sibling::dd[1]');
+  }
+
   /** One message in the conversation, found by its text. */
   message(text: string): Locator {
     return this.conversation.getByRole('article').filter({ hasText: text });
