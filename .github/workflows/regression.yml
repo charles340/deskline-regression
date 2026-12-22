@@ -114,8 +114,10 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
+      # Only for the whole suite on main. A smoke run started by hand must not
+      # replace the public report with a shorter one.
       - name: Hand the report to GitHub Pages
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && inputs.suite != 'smoke' }}
         uses: actions/upload-pages-artifact@v4
         with:
           path: playwright-report/
@@ -124,7 +126,7 @@ jobs:
     name: Publish the report
     needs: test
     # Runs after a failed test job too, so the public report shows the failure.
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && inputs.suite != 'smoke' }}
     runs-on: ubuntu-latest
     permissions:
       pages: write

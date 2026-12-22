@@ -95,7 +95,7 @@ A failed test leaves a screenshot and a Playwright trace in `test-results/`.
 3. It installs, seeds and builds Deskline, starts it and asks for the sign-in page until it answers.
 4. It installs Chromium, checks the types and runs the tests.
 5. It writes a table of results to the run's summary page and keeps the HTML report as an artifact for 14 days.
-6. On `main`, a second job publishes the report to GitHub Pages. It does this after a failed run too, so the public report always shows the latest result.
+6. After a run of the whole suite on `main`, a second job publishes the report to GitHub Pages. The job is set to run after failed tests too, so the public report shows the latest result. A smoke run started by hand leaves the public report alone.
 
 ## Known limits
 
