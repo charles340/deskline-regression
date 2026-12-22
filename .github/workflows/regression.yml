@@ -1,0 +1,138 @@
+name: Regression
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Which tests to run
+        type: choice
+        options: [regression, smoke]
+        default: regression
+
+permissions:
+  contents: read
+
+concurrency:
+  group: regression-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The Deskline commit the tests run against. Move it forward on purpose,
+  # so a change in the app cannot turn this pipeline red unnoticed.
+  DESKLINE_REF: ac9a8bd8fb63e73720db2a944444760e39e666d6
+  BASE_URL: http://localhost:3200
+  # Settings for the Deskline server that the job starts.
+  BETTER_AUTH_URL: http://localhost:3200
+  DATABASE_URL: .pglite-regression
+  # Deskline allows 3 sign-in attempts per 10 seconds. The tests sign in more
+  # often than that, so they use the app's own switch for test runs.
+  AUTH_RATE_LIMIT: 'off'
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  test:
+    name: Playwright tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the tests
+        uses: actions/checkout@v7
+
+      - name: Check out Deskline
+        uses: actions/checkout@v7
+        with:
+          repository: charles340/helpdesk-app
+          ref: ${{ env.DESKLINE_REF }}
+          path: deskline
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - name: Generate an auth secret for this run
+        run: |
+          secret=$(openssl rand -base64 32)
+          echo "::add-mask::$secret"
+          echo "BETTER_AUTH_SECRET=$secret" >> "$GITHUB_ENV"
+
+      - name: Install, seed and build Deskline
+        working-directory: deskline
+        run: |
+          bun install --frozen-lockfile
+          bun run db:seed
+          bun run build
+
+      - name: Start Deskline
+        working-directory: deskline
+        run: |
+          nohup bun run start -p 3200 > "$RUNNER_TEMP/deskline.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail --output /dev/null "$BASE_URL/sign-in"; then
+              echo "Deskline answered after $attempt tries"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Deskline did not start within 60 seconds"
+          cat "$RUNNER_TEMP/deskline.log"
+          exit 1
+
+      - name: Install the test dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Check types
+        run: npm run typecheck
+
+      - name: Run the tests
+        env:
+          SUITE: ${{ inputs.suite || 'regression' }}
+        run: npm run "test:$SUITE"
+
+      - name: Show the Deskline log
+        if: ${{ failure() }}
+        run: cat "$RUNNER_TEMP/deskline.log"
+
+      - name: Keep the HTML report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Hand the report to GitHub Pages
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: playwright-report/
+
+  publish:
+    name: Publish the report
+    needs: test
+    # Runs after a failed test job too, so the public report shows the failure.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
