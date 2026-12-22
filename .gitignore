@@ -1,0 +1,12 @@
+node_modules/
+
+# Playwright output
+test-results/
+playwright-report/
+blob-report/
+
+# Saved sign-in state, written by tests/auth.setup.ts
+.auth/
+
+# Never commit environment files
+.env*
